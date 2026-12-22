@@ -2,6 +2,7 @@ package io.github.lfl06.productapi.product;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
@@ -36,9 +37,12 @@ public class ProductService {
         return productMapper.toProductResponse(product);
     }
 
-    public Page<ProductResponse> findAll(String name, int page, int size){
-        return productRepository.findByNameContainingIgnoreCase(name, PageRequest.of(page, size, Sort.by("id")))
-                .map(productMapper::toProductResponse);
+    public Page<ProductResponse> findAll(String name, String category, int page, int size){
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id"));
+        Page<Product> products = category.isBlank()
+                ? productRepository.findByNameContainingIgnoreCase(name, pageable)
+                : productRepository.findByNameContainingIgnoreCaseAndCategoryIgnoreCase(name, category, pageable);
+        return products.map(productMapper::toProductResponse);
     }
 
     public void delete(Long id){

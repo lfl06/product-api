@@ -7,7 +7,28 @@ permissions:
 
 jobs:
   test:
+    name: Tests on ${{ matrix.database }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: H2
+            url: jdbc:h2:mem:testdb
+            username: sa
+          - database: PostgreSQL
+            url: jdbc:postgresql://localhost:5432/products
+            username: products
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: products
+          POSTGRES_USER: products
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -h localhost -U products" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -16,3 +37,29 @@ jobs:
           java-version: 21
           cache: maven
       - run: bash mvnw -B verify
+        env:
+          SPRING_DATASOURCE_URL: ${{ matrix.url }}
+          SPRING_DATASOURCE_USERNAME: ${{ matrix.username }}
+
+  docker:
+    name: Docker keeps the data
+    runs-on: ubuntu-latest
+    env:
+      URL: http://localhost:8080/api/v1/products
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up --build --detach
+      - name: Create a product
+        run: |
+          curl -sSf --retry 30 --retry-delay 2 --retry-all-errors "$URL"
+          curl -sSf -H 'Content-Type: application/json' -d '{"name":"Keyboard","stock":5}' "$URL"
+      - name: Remove the containers and start again
+        run: |
+          docker compose down
+          docker compose up --detach
+      - name: The product is still there
+        run: |
+          curl -sSf --retry 30 --retry-delay 2 --retry-all-errors "$URL" | tee products.json
+          grep -q '"name":"Keyboard"' products.json
+      - if: failure()
+        run: docker compose logs

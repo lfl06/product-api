@@ -149,6 +149,41 @@ class ProductApiTest {
     }
 
     @Test
+    void filtersByCategoryIgnoringCase() throws Exception {
+        save("Keyboard", "Hardware");
+        save("Novel", "Books");
+        save("Uncategorised");
+
+        mockMvc.perform(get(URL).param("category", "hardware"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Total-Count", "1"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("Keyboard"));
+    }
+
+    @Test
+    void combinesNameAndCategory() throws Exception {
+        save("Gaming Keyboard", "Hardware");
+        save("Mouse", "Hardware");
+        save("Keyboard Shortcuts", "Books");
+
+        mockMvc.perform(get(URL).param("name", "keyb").param("category", "Hardware"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("Gaming Keyboard"));
+    }
+
+    @Test
+    void listsProductsWithAndWithoutCategoryByDefault() throws Exception {
+        save("Keyboard", "Hardware");
+        save("Uncategorised");
+
+        mockMvc.perform(get(URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
     void rejectsInvalidPaging() throws Exception {
         mockMvc.perform(get(URL).param("size", "101"))
                 .andExpect(status().isBadRequest())
@@ -158,6 +193,12 @@ class ProductApiTest {
     }
 
     private Long save(String name) {
-        return productRepository.save(new Product(name)).getId();
+        return save(name, null);
+    }
+
+    private Long save(String name, String category) {
+        Product product = new Product(name);
+        product.setCategory(category);
+        return productRepository.save(product).getId();
     }
 }

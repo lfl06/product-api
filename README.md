@@ -59,10 +59,10 @@ Content-Type: application/json
 ### Search, one page at a time
 
 ```http
-GET /api/v1/products?name=key&page=0&size=20
+GET /api/v1/products?name=key&category=hardware&page=0&size=20
 ```
 
-The search ignores upper and lower case. The `X-Total-Count` header holds the number of matches on all pages. A page has 20 products by default and 100 at most.
+Every parameter is optional. `name` matches a part of the name, and `category` matches the whole category. Both ignore upper and lower case. The `X-Total-Count` header holds the number of matches on all pages. A page has 20 products by default and 100 at most.
 
 ### Get a useful error
 

@@ -43,12 +43,13 @@ public class ProductController {
     }
 
     @GetMapping
-    @Operation(summary = "Find products", description = "Optional name search and paging. The X-Total-Count header holds the number of matches.")
+    @Operation(summary = "Find products", description = "Optional name search, category filter and paging. The X-Total-Count header holds the number of matches.")
     public ResponseEntity<List<ProductResponse>> findAll(
             @RequestParam(defaultValue = "") String name,
+            @RequestParam(defaultValue = "") String category,
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must be 0 or more") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "size must be 1 or more") @Max(value = 100, message = "size must be 100 or less") int size){
-        Page<ProductResponse> products = productService.findAll(name, page, size);
+        Page<ProductResponse> products = productService.findAll(name, category, page, size);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(products.getTotalElements()))
                 .body(products.getContent());

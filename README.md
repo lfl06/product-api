@@ -63,7 +63,7 @@ A request with a price of -1 and a stock of -1 returns **400 Bad Request** and n
 ## How a request travels
 
 ```mermaid
-flowchart LR
+flowchart TD
     Client -->|JSON| Controller[ProductController<br>checks the input]
     Controller --> Service[ProductService<br>applies the rules]
     Service --> Repository[ProductRepository<br>Spring Data JPA]

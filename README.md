@@ -4,9 +4,19 @@
 
 A REST API for a product catalogue: create, search, update and delete products. Invalid requests are rejected with a message that says what is wrong.
 
-**Built with** Java 21, Spring Boot 4.2, Spring Data JPA, H2 and OpenAPI. Tested with JUnit and MockMvc.
+**Built with** Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, Flyway, Docker and OpenAPI. Tested with JUnit and MockMvc.
 
 ## Run it
+
+### With Docker and PostgreSQL
+
+```bash
+docker compose up --build
+```
+
+The products are kept in a Docker volume, so they are still there after a restart. `docker compose down --volumes` deletes them.
+
+### With only Java
 
 You need JDK 21 or newer. The Maven Wrapper downloads everything else.
 
@@ -15,9 +25,11 @@ sh mvnw spring-boot:run        # Linux and macOS
 .\mvnw.cmd spring-boot:run     # Windows
 ```
 
-Then open <http://localhost:8080/swagger-ui/index.html> to try every endpoint in the browser.
+This uses an H2 database in memory, which is cleared when the app stops.
 
-The database lives in memory, so it starts empty and is cleared when the app stops.
+### Try it
+
+Open <http://localhost:8080/swagger-ui/index.html> to send requests to every endpoint from the browser.
 
 ## Endpoints
 
@@ -67,13 +79,14 @@ flowchart TD
     Client -->|JSON| Controller[ProductController<br>checks the input]
     Controller --> Service[ProductService<br>applies the rules]
     Service --> Repository[ProductRepository<br>Spring Data JPA]
-    Repository --> DB[(H2)]
+    Repository --> DB[(PostgreSQL<br>or H2)]
     Controller -.->|invalid input| Advisor[ProductExceptionAdvisor<br>turns errors into JSON]
     Service -.->|not found, wrong id| Advisor
 ```
 
 - **The database entity never leaves the service.** `ProductMapper` converts between `Product` and the request and response classes, so the table can change without breaking clients.
 - **Errors are handled in one place.** The controller and the service have no `try`/`catch`.
+- **The database has a version history.** [Flyway](src/main/resources/db/migration) creates the tables, and Hibernate only checks that they match the code.
 - **`PUT` checks the id.** If the body contains a different id from the path, the request is rejected instead of one of them being ignored.
 
 ## Tests
@@ -82,8 +95,10 @@ flowchart TD
 sh mvnw verify
 ```
 
-[`ProductApiTest`](src/test/java/io/github/lfl06/productapi/product/ProductApiTest.java) starts the application and sends requests to every endpoint, including the invalid ones. GitHub Actions runs it on every push.
+[`ProductApiTest`](src/test/java/io/github/lfl06/productapi/product/ProductApiTest.java) starts the application and sends requests to every endpoint, including the invalid ones.
+
+On every push, GitHub Actions runs the tests on both H2 and PostgreSQL. It also starts the Docker setup, creates a product, replaces the containers and checks that the product is still there.
 
 ## Background
 
-This started as a [university exercise](https://github.com/lfl06/spring-exercise-16) with a product name and basic CRUD. Validation, search, paging, the extra fields and the tests were added afterwards.
+This started as a [university exercise](https://github.com/lfl06/spring-exercise-16) with a product name and basic CRUD. Validation, search, paging, the extra fields, PostgreSQL, Docker and the tests were added afterwards.
